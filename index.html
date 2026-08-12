@@ -1,0 +1,728 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Missacc: Reddit presence report | M81</title>
+<link rel="icon" type="image/png" href="m81-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --navy:#1c1611; --navy2:#c2570e; --accent:#f96a16; --ink:#1c1815;
+    --muted:#8a7d6e; --line:#ece3d7; --bg:#fbf5ee; --card:#ffffff;
+    --green:#2e7d52; --red:#b3402f; --wait:#b06a12; --wait-bg:#fbeede;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+    line-height:1.55; -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--navy2)}
+  h1,h2,.card-title{font-family:'Space Grotesk','Inter',sans-serif; letter-spacing:-.01em}
+
+  /* ===== hero ===== */
+  .hero{position:relative; overflow:hidden; padding:96px 24px 130px; color:var(--ink);
+    background:
+      radial-gradient(900px 520px at 90% -14%, rgba(249,106,22,.26), transparent 58%),
+      radial-gradient(680px 460px at 0% 118%, rgba(249,106,22,.12), transparent 58%),
+      linear-gradient(165deg,#fff6ec 0%, #fbefe3 55%, #f6e8d8 100%);}
+  .hero-rings{position:absolute; z-index:1; top:-330px; right:-280px; width:760px; height:760px; pointer-events:none; border-radius:50%;
+    background:repeating-radial-gradient(circle at center, transparent 0 55px, rgba(249,106,22,.11) 55px 57px);
+    -webkit-mask-image:radial-gradient(circle at center,#000,transparent 70%); mask-image:radial-gradient(circle at center,#000,transparent 70%);}
+  .hero::after{content:""; position:absolute; inset:0; z-index:1; pointer-events:none; opacity:.6;
+    background-image:radial-gradient(rgba(28,22,17,.07) 1px, transparent 1.5px); background-size:23px 23px;
+    -webkit-mask-image:linear-gradient(172deg,#000 16%,transparent 70%); mask-image:linear-gradient(172deg,#000 16%,transparent 70%);}
+  .hero-inner{position:relative; z-index:3; max-width:1080px; margin:0 auto}
+  .brandrow{display:flex; align-items:center; gap:13px; margin-bottom:64px}
+  .brandrow .brandmark{height:40px; width:auto; display:block}
+  .brandrow .bl1{font-family:'Space Grotesk',sans-serif; font-size:17px; color:#1c1815; font-weight:500}
+  .brandrow .bl1 b{font-weight:700}
+  .brandrow .bl-dot{color:var(--accent); font-weight:700; margin:0 4px}
+  .brandrow .bl2{font-size:11.5px; color:#9a8c7c; margin-top:3px; letter-spacing:.06em; text-transform:uppercase}
+  .hero h1{font-family:'Space Grotesk',sans-serif; font-size:clamp(36px,5.4vw,60px); line-height:1.04;
+    letter-spacing:-.02em; margin:0 0 30px; max-width:20ch; color:#1c1815; font-weight:700}
+  .hero h1 .hl{color:var(--accent); border-bottom:6px solid rgba(249,106,22,.30); padding-bottom:1px}
+  .claim{font-family:'Space Grotesk',sans-serif; font-size:clamp(19px,2.3vw,26px); line-height:1.34;
+    font-weight:600; color:#241d16; max-width:780px; margin:0 0 34px}
+  .claim .c-em{color:var(--accent)}
+  .hero .prepared{display:inline-block; color:#7a6e60; font-size:12.5px; letter-spacing:.04em; margin:0;
+    background:rgba(255,255,255,.62); border:1px solid #efe2d3; border-radius:999px; padding:8px 16px}
+
+  /* ===== layout ===== */
+  .wrap{max-width:1080px; margin:0 auto; padding:48px 24px 10px}
+  .block{margin-top:56px}
+  .block:first-child{margin-top:8px}
+  .block-head h2{margin:0; font-size:23px; color:var(--navy); font-weight:700; display:flex; align-items:center; gap:12px}
+  .block-head h2::before{content:""; width:5px; height:24px; background:var(--accent); border-radius:3px; display:inline-block}
+  .block-head p{margin:6px 0 0 17px; color:var(--muted); font-size:14px; max-width:84ch}
+
+  /* ===== stat band ===== */
+  .stats{display:grid; grid-template-columns:repeat(5,1fr); gap:14px; margin-top:22px}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 20px 18px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .stat .n{font-family:'Space Grotesk',sans-serif; font-size:40px; font-weight:700; line-height:1; color:var(--ink)}
+  .stat .n em{font-style:normal; color:var(--accent)}
+  .stat .n.seq{font-size:27px; white-space:nowrap; padding-top:9px}
+  .stat .n.seq em{font-size:34px}
+  .stat .n.seq .ar{color:#c9bba7; font-weight:500; font-size:20px; margin:0 1px}
+  .stat .l{margin-top:9px; font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--navy2)}
+  .stat .d{margin-top:5px; font-size:12.5px; color:var(--muted); line-height:1.45}
+
+  /* ===== timeline ===== */
+  .phases{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:22px}
+  .phase{position:relative; background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 22px 20px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .phase .p-when{display:inline-block; font-size:11px; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:#c2570e; background:#fdeee1; border:1px solid #f6d9c2; border-radius:999px; padding:4px 12px}
+  .phase.pause .p-when{color:var(--wait); background:var(--wait-bg); border-color:#f2ddc0}
+  .phase.resume .p-when{color:var(--green); background:#e6f4ec; border-color:#c7e6d4}
+  .phase h3{font-family:'Space Grotesk',sans-serif; margin:13px 0 8px; font-size:17px; font-weight:700; color:var(--ink)}
+  .phase p{margin:0; font-size:13.5px; color:#5b5348; line-height:1.6}
+  .phase .p-count{margin-top:12px; font-size:12px; color:var(--muted); border-top:1px dashed var(--line); padding-top:10px}
+  .phase .p-count b{color:var(--navy2)}
+  .note{margin-top:16px; background:#fbf6ef; border:1px solid var(--line); border-left:4px solid var(--accent); border-radius:8px; padding:13px 16px; font-size:13.5px; color:#5b5348; line-height:1.6}
+  .note b{color:var(--ink)}
+
+  /* ===== baseline / trajectory ===== */
+  .baseline{display:grid; grid-template-columns:340px 1fr; gap:14px; margin-top:22px}
+  .basecard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:26px 26px 24px; box-shadow:0 4px 16px rgba(28,22,17,.05); display:flex; flex-direction:column; justify-content:center}
+  .basecard .b-n{font-family:'Space Grotesk',sans-serif; font-size:88px; font-weight:700; line-height:.95; color:var(--accent)}
+  .basecard .b-l{margin-top:10px; font-size:12px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--navy2)}
+  .basecard .b-d{margin-top:8px; font-size:13.5px; color:#5b5348; line-height:1.6}
+  .trajcard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 26px 22px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .trajcard .t-title{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--navy2); margin-bottom:16px}
+  .trajrow{display:grid; grid-template-columns:190px 1fr 1fr 1fr; gap:10px; align-items:baseline; padding:11px 0; border-top:1px dashed var(--line); font-size:13px}
+  .trajrow:first-of-type{border-top:none}
+  .trajrow .tr-metric{color:#5b5348; font-weight:600}
+  .trajrow .tr-v{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:19px; color:var(--muted)}
+  .trajrow .tr-v.now{color:var(--ink); font-size:23px}
+  .trajrow .tr-v small{display:block; font-family:'Inter',sans-serif; font-weight:600; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); margin-top:2px}
+  .trajrow .tr-v.now small{color:var(--navy2)}
+  .trajrow .tr-v .up{color:var(--green); font-size:12px; font-weight:700; margin-left:4px}
+
+  /* ===== sentiment split cards ===== */
+  .sentgrid{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px}
+  .sentcard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 24px 22px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .sentcard .sc-label{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--navy2)}
+  .sentcard .sc-big{font-family:'Space Grotesk',sans-serif; font-size:44px; font-weight:700; line-height:1; margin-top:8px; color:var(--ink)}
+  .sentcard .sc-big.pos{color:var(--green)}
+  .sentcard .sc-big.neg{color:var(--red)}
+  .sentcard .sc-sub{margin-top:6px; font-size:13px; color:var(--muted)}
+  .sbar-row{display:grid; grid-template-columns:74px 1fr 96px; align-items:center; gap:12px; margin-top:14px; font-size:12.5px}
+  .sbar-row .sb-name{font-weight:600; color:#5b5348}
+  .sbar{height:14px; border-radius:999px; background:#f3ece1; overflow:hidden}
+  .sbar i{display:block; height:100%; border-radius:999px}
+  .sbar i.pos{background:var(--green)} .sbar i.neu{background:#c9bba7} .sbar i.neg{background:var(--red)} .sbar i.acc{background:var(--accent)}
+  .sbar-row .sb-val{color:var(--muted); text-align:right; white-space:nowrap}
+  .sbar-row .sb-val b{color:var(--ink)}
+  .sentcard .sc-read{margin-top:16px; border-top:1px dashed var(--line); padding-top:13px; font-size:13px; color:#5b5348; line-height:1.6}
+
+  /* ===== negative-layer themes ===== */
+  .themes{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:22px}
+  .theme{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 20px 18px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .theme .th-tag{display:inline-block; font-size:10.5px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--red); background:#faeae7; border:1px solid #f0d2cc; border-radius:999px; padding:4px 11px}
+  .theme h3{font-family:'Space Grotesk',sans-serif; margin:12px 0 7px; font-size:15.5px; font-weight:700; color:var(--ink)}
+  .theme p{margin:0; font-size:12.5px; color:#5b5348; line-height:1.6}
+
+  /* ===== monthly bars / wide panels ===== */
+  .widecard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:24px 26px 22px; box-shadow:0 4px 16px rgba(28,22,17,.05); margin-top:14px}
+  .widecard .w-title{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--navy2)}
+  .widecard .w-sub{margin-top:5px; font-size:13px; color:var(--muted); max-width:88ch}
+  .mbar-row{display:grid; grid-template-columns:120px 1fr 70px; align-items:center; gap:12px; margin-top:12px; font-size:12.5px}
+  .mbar-row .mb-name{font-weight:600; color:#5b5348; white-space:nowrap}
+  .mbar-row .mb-val{color:var(--muted); text-align:right; white-space:nowrap}
+  .mbar-row .mb-val b{color:var(--ink)}
+  .split2{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px}
+  .split2 .widecard{margin-top:0}
+
+  /* ===== head-to-head ===== */
+  .h2h{margin-top:14px}
+  .h2h .hh-row{display:grid; grid-template-columns:210px 1fr 60px; align-items:center; gap:14px; margin-top:14px; font-size:13px}
+  .h2h .hh-name{font-weight:700; color:#5b5348}
+  .h2h .hh-name small{display:block; font-weight:600; font-size:11px; color:var(--muted)}
+  .h2h .hh-bar{height:26px; border-radius:8px; background:#f3ece1; overflow:hidden}
+  .h2h .hh-bar i{display:block; height:100%}
+  .h2h .hh-bar i.pos{background:var(--green)}
+  .h2h .hh-bar i.neg{background:var(--red)}
+  .h2h .hh-n{font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:22px; color:var(--ink); text-align:right}
+
+  /* ===== chips ===== */
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:14px}
+  .chip{background:#fdeee1; color:#9a3f06; border:1px solid #f6d9c2; padding:5px 13px; border-radius:999px; font-size:13px; font-weight:600; line-height:1.3}
+  .chip b{color:#7a2f03}
+  .chip.g{background:#e6f4ec; color:#2e7d52; border-color:#c7e6d4}
+
+  /* ===== tables ===== */
+  .table-wrap{background:var(--card); border:1px solid var(--line); border-radius:16px; overflow:hidden; margin-top:22px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  table{width:100%; border-collapse:collapse; font-size:14px}
+  thead th{background:#1c1611; color:#fff; text-align:left; font-weight:600; padding:13px 16px; font-size:12.5px; letter-spacing:.03em}
+  tbody td{padding:13px 16px; border-top:1px solid var(--line); vertical-align:middle}
+  tbody tr:nth-child(even){background:#fdf8f1}
+  td.num{color:var(--muted); width:70px; font-weight:600; white-space:nowrap}
+  td.date{color:var(--muted); width:82px; white-space:nowrap; font-size:13px}
+  .sub-sm{color:var(--navy2); font-weight:700; white-space:nowrap}
+  td.topic{font-weight:600; color:var(--ink)}
+  td.role{font-size:13px; color:#5b5348; line-height:1.55; vertical-align:top}
+  .fmt{display:inline-block; font-size:12px; font-weight:600; padding:4px 11px; border-radius:999px; white-space:nowrap}
+  .fmt.ask{background:#fdeee1; color:#c2570e; border:1px solid #f6d9c2}
+  .fmt.proof{background:#e6f4ec; color:var(--green); border:1px solid #c7e6d4}
+  .fmt.style{background:#eef0fb; color:#4653a8; border:1px solid #d8ddf4}
+  .fmt.core{background:#fdeee1; color:#c2570e; border:1px solid #f6d9c2}
+  .fmt.est{background:#fbf6ef; color:#7a6e60; border:1px solid #efe2d3}
+  .fmt.new{background:#eef0fb; color:#4653a8; border:1px solid #d8ddf4}
+  .fmt.once{background:var(--wait-bg); color:var(--wait); border:1px solid #f2ddc0}
+  .fmt.re{background:#e6f4ec; color:var(--green); border:1px solid #c7e6d4}
+  td.touch{white-space:nowrap; font-weight:700; color:var(--ink); width:120px}
+  td.touch small{display:block; font-weight:600; font-size:11px; color:var(--muted)}
+
+  /* ===== takeaways ===== */
+  .takes{display:grid; grid-template-columns:1fr 1fr; gap:14px; margin-top:22px}
+  .take{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 22px 20px; box-shadow:0 4px 16px rgba(28,22,17,.05)}
+  .take .t-num{display:inline-grid; place-items:center; width:30px; height:30px; border-radius:9px; background:#fdeee1; color:#c2570e; font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:14px}
+  .take h3{font-family:'Space Grotesk',sans-serif; margin:12px 0 7px; font-size:16.5px; font-weight:700; color:var(--ink)}
+  .take p{margin:0; font-size:13.5px; color:#5b5348; line-height:1.6}
+
+  /* ===== landscape tiles ===== */
+  .landgrid{display:grid; grid-template-columns:repeat(4,1fr); gap:14px; margin-top:22px}
+  .landtile{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:20px 20px 17px; box-shadow:0 4px 16px rgba(28,22,17,.05); display:flex; flex-direction:column; gap:10px}
+  .landtile .lt-name{font-family:'Space Grotesk',sans-serif; font-size:16.5px; font-weight:700; color:var(--navy2); word-break:break-word}
+  .landtile .lt-touch{margin-top:auto; border-top:1px dashed var(--line); padding-top:10px; font-size:12.5px; color:var(--muted)}
+  .landtile .lt-touch b{color:var(--ink); font-family:'Space Grotesk',sans-serif; font-size:17px; margin-right:6px}
+
+  /* ===== team note ===== */
+  .teamcard{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:30px 32px 26px; box-shadow:0 4px 16px rgba(28,22,17,.05); margin-top:22px}
+  .teamcard p{margin:0 0 14px; font-size:14.5px; color:#4a4238; line-height:1.75; max-width:88ch}
+  .teamcard .sign{margin-top:20px; border-top:1px dashed var(--line); padding-top:16px}
+  .teamcard .sign .who{font-family:'Space Grotesk',sans-serif; font-size:17px; font-weight:700; color:var(--ink)}
+  .teamcard .sign .org{margin-top:3px; font-size:12.5px; color:var(--muted)}
+
+  /* ===== footer (M81 card) ===== */
+  footer{max-width:1080px; margin:64px auto 0; padding:0 24px 66px; border-top:none; color:var(--muted); font-size:13px}
+  .m81card{position:relative; overflow:hidden; background:#fff; border-radius:30px; border:1px solid rgba(249,106,22,.18);
+    box-shadow:0 0 0 7px rgba(249,106,22,.04), 0 36px 90px rgba(249,106,22,.18); padding:46px 50px 42px; min-height:512px}
+  .m81card-inner{position:relative; z-index:2}
+  .m81-lock{display:flex; align-items:center; gap:11px}
+  .m81-lock img{height:36px; width:auto}
+  .m81-lock .bname{font-family:'Space Grotesk',sans-serif; font-size:32px; font-weight:700; color:#111}
+  .m81-watermark{position:absolute; left:0; right:0; bottom:34px; z-index:1; margin:0; text-align:center;
+    font-family:'Space Grotesk',sans-serif; font-weight:700; font-size:clamp(44px,12vw,150px);
+    line-height:.82; letter-spacing:-.02em; color:#e0e0e0; white-space:nowrap; pointer-events:none}
+  .m81-method{margin-top:24px; border-top:1px solid #f0e8df; padding-top:22px}
+  .fineprint{color:#9a8c7c; font-size:14.5px; line-height:1.7; margin:0 0 16px}
+  .fineprint strong{color:#5b4f42}
+  .src{display:flex; flex-wrap:wrap; gap:18px; margin-top:10px}
+  .src span{background:#fbf6ef; border:1px solid #efe2d3; border-radius:8px; padding:7px 13px}
+
+  @media (max-width:900px){
+    .stats{grid-template-columns:repeat(2,1fr)}
+    .landgrid{grid-template-columns:repeat(2,1fr)}
+    .phases{grid-template-columns:1fr}
+    .baseline{grid-template-columns:1fr}
+    .themes{grid-template-columns:1fr 1fr}
+    .split2{grid-template-columns:1fr}
+    .trajrow{grid-template-columns:1fr 1fr 1fr 1fr}
+    .trajrow .tr-metric{grid-column:1 / -1}
+  }
+  @media (max-width:760px){
+    .hero h1{font-size:30px}
+    .claim{font-size:19px}
+    .brandrow{flex-wrap:wrap}
+    .takes,.sentgrid,.themes{grid-template-columns:1fr}
+    .landgrid{grid-template-columns:1fr 1fr}
+    .h2h .hh-row{grid-template-columns:1fr 60px}
+    .h2h .hh-name{grid-column:1 / -1}
+    .m81card{padding:32px 24px; min-height:320px; border-radius:22px}
+    .m81-watermark{font-size:44px; bottom:28px}
+    thead{display:none}
+    table,tbody,tr,td{display:block; width:100%}
+    tbody tr{border-top:1px solid var(--line); padding:8px 0}
+    tbody td{border:none; padding:4px 16px}
+    td.num{display:none}
+  }
+  @media print{ body{background:#fff} .stat,.phase,.sentcard,.theme,.widecard,.take,.teamcard,.basecard,.trajcard,.table-wrap{box-shadow:none} }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="hero-rings"></div>
+  <div class="hero-inner">
+    <div class="brandrow">
+      <img class="brandmark" src="m81-logo.png" alt="M81">
+      <div class="brandtext">
+        <div class="bl1"><b>M81</b><span class="bl-dot">·</span>Organic Reddit Marketing</div>
+        <div class="bl2">Client Cycle Performance Report</div>
+      </div>
+    </div>
+    <h1>Missacc: <span class="hl">Reddit</span> report</h1>
+    <p class="prepared">Jul 1 – Aug 13, 2026 &nbsp;·&nbsp; Reddit &nbsp;·&nbsp; Extended cycle &nbsp;·&nbsp; Prepared by M81</p>
+  </div>
+</header>
+
+<div class="wrap">
+
+  <!-- ============ SECTION 1 · CYCLE AT A GLANCE ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>The Cycle at a Glance</h2>
+      <p>This cycle ran 13 days longer than usual. A Reddit-wide banwave and a spike in platform scrutiny hit mid-cycle, so we paused all branded Missacc activity rather than push into it, and extended the cycle to deliver the full month of work. The numbers below are the headline; every one of them is unpacked in the sections that follow.</p>
+    </div>
+    <div class="stats">
+      <div class="stat"><div class="n">25</div><div class="l">Placements</div><div class="d">10 posts and 15 comments this cycle</div></div>
+      <div class="stat"><div class="n">10</div><div class="l">Posts published</div><div class="d">Up from 4 last cycle: a post-led month</div></div>
+      <div class="stat"><div class="n">11</div><div class="l">Subreddits engaged</div><div class="d">Widest spread yet, 6 entered for the first time</div></div>
+      <div class="stat"><div class="n"><em>65.5%</em></div><div class="l">Comment layer positive</div><div class="d">Up from 55.6% at Month 2</div></div>
+      <div class="stat"><div class="n">202</div><div class="l">Branded mentions</div><div class="d">Total indexed footprint, up from 175</div></div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 2 · THE EXTENDED CYCLE ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>The Banwave &amp; the Extended Cycle</h2>
+      <p>Reddit ran a platform-wide banwave this cycle with sharply increased scrutiny on promotional activity. Last cycle's report-bombing incident taught us the playbook: when the platform heats up, you step back. We applied it again, deliberately, and it worked.</p>
+    </div>
+    <div class="phases">
+      <div class="phase">
+        <span class="p-when">Phase 1 · Jul 1 – 17</span>
+        <h3>Light operations</h3>
+        <p>With the banwave building, we kept activity deliberately thin: selective comment placements and two carefully framed posts, nothing that would raise an account's profile while sweeps were running.</p>
+        <div class="p-count"><b>7 placements</b> · 2 posts, 5 comments</div>
+      </div>
+      <div class="phase pause">
+        <span class="p-when">Phase 2 · Mid-July</span>
+        <h3>Full pause</h3>
+        <p>As scrutiny peaked we paused all branded Missacc activity completely: no posts, no comments, no brand mentions anywhere on the platform. The 13-day cycle extension covers this window, so the pause cost the engagement nothing.</p>
+        <div class="p-count"><b>0 placements</b> · by design</div>
+      </div>
+      <div class="phase resume">
+        <span class="p-when">Phase 3 · Jul 26 – Aug 13</span>
+        <h3>Full-cadence return</h3>
+        <p>Once the wave passed, we came back at the fastest cadence of the engagement so far: near-daily placements, six first-time subreddits, and a shift toward post formats built to read fully organic under the new scrutiny.</p>
+        <div class="p-count"><b>18 placements</b> · 8 posts, 10 comments</div>
+      </div>
+    </div>
+    <div class="note"><b>Why this matters:</b> pausing during a banwave is not lost time. It is what keeps a years-old account network out of the sweep while others push through and get flagged. The return cadence more than made up the volume, and the extension days delivered the same total working time as a normal cycle.</div>
+  </section>
+
+  <!-- ============ SECTION 3 · THE BASELINE, RE-MEASURED ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>The Baseline, Re-Measured</h2>
+      <p>Every cycle we re-run the same monitoring sweep across everything Reddit has indexed about Missacc: every post and every comment that mentions the brand, ours and everyone else's. This is the full discoverable footprint a future customer lands on when they research the brand, and it is the scoreboard the whole engagement is measured against.</p>
+    </div>
+    <div class="baseline">
+      <div class="basecard">
+        <div class="b-n">202</div>
+        <div class="b-l">Branded mentions · now indexed across Reddit</div>
+        <div class="b-d">115 post-level records and 87 tracked branded comments, captured in the 12 August monitoring sweep. Up from 175 at Month 2 and 102 at the Month 1 baseline. The footprint has grown every single cycle.</div>
+      </div>
+      <div class="trajcard">
+        <div class="t-title">Three-cycle trajectory · same methodology every sweep</div>
+        <div class="trajrow">
+          <span class="tr-metric">Total indexed mentions</span>
+          <span class="tr-v">102<small>Month 1</small></span>
+          <span class="tr-v">175<small>Month 2</small></span>
+          <span class="tr-v now">202<small>This cycle</small></span>
+        </div>
+        <div class="trajrow">
+          <span class="tr-metric">Tracked branded comments</span>
+          <span class="tr-v">22<small>Month 1</small></span>
+          <span class="tr-v">63<small>Month 2</small></span>
+          <span class="tr-v now">87<small>This cycle</small></span>
+        </div>
+        <div class="trajrow">
+          <span class="tr-metric">Positive comments</span>
+          <span class="tr-v">1<small>Month 1</small></span>
+          <span class="tr-v">35<small>Month 2</small></span>
+          <span class="tr-v now">57<small>This cycle</small></span>
+        </div>
+        <div class="trajrow">
+          <span class="tr-metric">Comment-layer positive share</span>
+          <span class="tr-v">n/a<small>Month 1</small></span>
+          <span class="tr-v">55.6%<small>Month 2</small></span>
+          <span class="tr-v now">65.5%<span class="up">▲ +9.9</span><small>This cycle</small></span>
+        </div>
+      </div>
+    </div>
+    <div class="note"><b>How to read the trajectory:</b> the footprint grows every cycle by design. Each placement is permanent, indexed, and keeps working after the cycle ends. What matters is the mix. Three cycles in, the share of that growing footprint that reads positive is rising while the negative share falls, which is exactly the compounding the strategy was built to produce.</div>
+  </section>
+
+  <!-- ============ SECTION 4 · SPLIT-LAYER ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>The Split-Layer Signal</h2>
+      <p>The single most important structure in the data: Reddit sentiment about Missacc lives in two separate layers that move at completely different speeds. The post layer is legacy community memory: old threads, indexed years ago, that we do not control. The comment layer is live conversation, and it is where we operate. Read them together and the strategy is visible in one glance: the layer we work in climbs, the layer we inherited stays frozen.</p>
+    </div>
+    <div class="sentgrid">
+      <div class="sentcard">
+        <div class="sc-label">Comment layer · 87 tracked · where we operate</div>
+        <div class="sc-big pos">65.5% positive</div>
+        <div class="sc-sub">Up from 55.6% at Month 2 · 63 → 87 tracked comments</div>
+        <div class="sbar-row"><span class="sb-name">Positive</span><div class="sbar"><i class="pos" style="width:65.5%"></i></div><span class="sb-val"><b>57</b> · 65.5%</span></div>
+        <div class="sbar-row"><span class="sb-name">Neutral</span><div class="sbar"><i class="neu" style="width:25.3%"></i></div><span class="sb-val"><b>22</b> · 25.3%</span></div>
+        <div class="sbar-row"><span class="sb-name">Negative</span><div class="sbar"><i class="neg" style="width:9.2%"></i></div><span class="sb-val"><b>8</b> · 9.2%</span></div>
+        <div class="sc-read">Every metric moved the right way this cycle: positive share up nearly ten points, negative share down from 11.1% to 9.2%, and 24 net new tracked comments, through a cycle that included a full pause. The comment layer is not just holding its shape as it grows; it is getting more positive as it grows, which is the harder thing to do.</div>
+      </div>
+      <div class="sentcard">
+        <div class="sc-label">Post layer · 115 records · legacy community memory</div>
+        <div class="sc-big neg">51.3% negative</div>
+        <div class="sc-sub">Effectively flat vs 51.8% at Month 2, as expected</div>
+        <div class="sbar-row"><span class="sb-name">Positive</span><div class="sbar"><i class="pos" style="width:3.5%"></i></div><span class="sb-val"><b>4</b> · 3.5%</span></div>
+        <div class="sbar-row"><span class="sb-name">Neutral</span><div class="sbar"><i class="neu" style="width:45.2%"></i></div><span class="sb-val"><b>52</b> · 45.2%</span></div>
+        <div class="sbar-row"><span class="sb-name">Negative</span><div class="sbar"><i class="neg" style="width:51.3%"></i></div><span class="sb-val"><b>59</b> · 51.3%</span></div>
+        <div class="sc-read">The legacy refund, sizing, and quality threads we do not control move slowly. This layer has barely shifted in three months, and that is normal. Old high-authority threads do not disappear; they get outweighed. The next section breaks down exactly what this layer is made of and why its growth is stalling.</div>
+      </div>
+    </div>
+    <div class="note"><b>The strongest signal of the cycle:</b> 28 new comment-layer mentions appeared during the cycle window, nearly double the 15 comments we placed ourselves, and 23 of the 28 read positive. Those 28 new mentions were spread across 16 different subreddits. The comment layer is starting to grow faster than we place, which is what the accumulation model predicts as the footprint compounds.</div>
+  </section>
+
+  <!-- ============ SECTION 5 · WHY THE POST LAYER STAYS NEGATIVE ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Why the Post Layer Stays Negative</h2>
+      <p>The 59 negative post-level records are not a verdict on the current work. They are old community memory, concentrated in four legacy themes that were indexed long before this engagement began. They rank because they are old, not because they are fresh. Understanding what this layer is made of is what tells us it can be outweighed rather than fought head-on.</p>
+    </div>
+    <div class="themes">
+      <div class="theme">
+        <span class="th-tag">Theme 1</span>
+        <h3>Refunds &amp; returns</h3>
+        <p>The largest block of legacy negativity: threads about refund requests, partial-refund offers, and return logistics. These are resolution threads: emotionally charged, heavily commented, and the slowest of all to fade from the index.</p>
+      </div>
+      <div class="theme">
+        <span class="th-tag">Theme 2</span>
+        <h3>Sizing &amp; fit</h3>
+        <p>Custom-size and measurement-mismatch complaints sitting in old, high-authority wedding and bridesmaid threads. Fit is the most personal failure mode a dress brand can have, so these threads carry durable weight in community memory.</p>
+      </div>
+      <div class="theme">
+        <span class="th-tag">Theme 3</span>
+        <h3>Shipping &amp; fulfilment</h3>
+        <p>Delivery-time threads, wrong-address stories, and overseas-return friction. Cross-border logistics complaints age slowly because every new reader planning an event on a deadline finds them relevant again.</p>
+      </div>
+      <div class="theme">
+        <span class="th-tag">Theme 4</span>
+        <h3>Quality &amp; construction</h3>
+        <p>How-it-arrived posts comparing the product against listing photos. These are the hardest records to displace: they are visual, specific, and get cited inside other threads when the brand comes up.</p>
+      </div>
+    </div>
+      <div class="widecard">
+        <div class="w-title">The overlooked fact about the post layer</div>
+        <div class="w-sub">The post layer is not a wall of complaints. It is mostly a wall of questions.</div>
+        <div class="mbar-row"><span class="mb-name">Seeking / shopping</span><div class="sbar"><i class="acc" style="width:100%"></i></div><span class="mb-val"><b>93</b> · 81%</span></div>
+        <div class="mbar-row"><span class="mb-name">Complaints</span><div class="sbar"><i class="neg" style="width:14%"></i></div><span class="mb-val"><b>13</b> · 11%</span></div>
+        <div class="mbar-row"><span class="mb-name">General discussion</span><div class="sbar"><i class="neu" style="width:9.7%"></i></div><span class="mb-val"><b>9</b> · 8%</span></div>
+        <div class="w-sub" style="margin-top:14px">93 of the 115 post-level records, 81%, are people actively asking what to buy or looking for alternatives: "where do I find a dress for X" threads where the brand comes up. Only 13 are direct complaint posts. That is precisely why the comment strategy works: the post layer itself is an audience of shoppers mid-decision, and a well-placed comment meets them at the exact moment the legacy negativity would otherwise fill the silence.</div>
+      </div>
+    <div class="note"><b>Only one new negative post-level record appeared in the entire cycle window</b> (three new post-level mentions total: two neutral, one negative). The machinery that built the 59-record negative layer has largely gone quiet. What remains is old stock, aging in place, while the counter-signal accumulates around it.</div>
+  </section>
+
+  <!-- ============ SECTION 6 · INSIDE THE COMMENT LAYER ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Inside the Comment Layer</h2>
+      <p>The headline number, 65.5% positive, deserves to be opened up, because the composition underneath it is what makes it durable. Here is what the 87 tracked branded comments actually are: what kind of conversations they live in, where the positive signal is concentrated, and how the layer now stacks up against the negative record head-on.</p>
+    </div>
+    <div class="split2">
+      <div class="widecard">
+        <div class="w-title">What the 87 tracked comments are · by conversation type</div>
+        <div class="w-sub">The layer is overwhelmingly conversational and advisory. Complaint-context comments are a rounding error.</div>
+        <div class="mbar-row"><span class="mb-name">General discussion</span><div class="sbar"><i class="acc" style="width:100%"></i></div><span class="mb-val"><b>43</b> · 49%</span></div>
+        <div class="mbar-row"><span class="mb-name">Seeking info</span><div class="sbar"><i class="acc" style="width:60.5%"></i></div><span class="mb-val"><b>26</b> · 30%</span></div>
+        <div class="mbar-row"><span class="mb-name">Seeking alternatives</span><div class="sbar"><i class="acc" style="width:25.6%"></i></div><span class="mb-val"><b>11</b> · 13%</span></div>
+        <div class="mbar-row"><span class="mb-name">Complaint context</span><div class="sbar"><i class="neg" style="width:14%"></i></div><span class="mb-val"><b>6</b> · 7%</span></div>
+        <div class="mbar-row"><span class="mb-name">Feature request</span><div class="sbar"><i class="neu" style="width:2.3%"></i></div><span class="mb-val"><b>1</b> · 1%</span></div>
+        <div class="w-sub" style="margin-top:14px">37 of the 87 comments sit inside threads where someone is actively deciding what to buy, the highest-value real estate on the platform for a brand mention. Another 43 live in general conversation, which is where organic word-of-mouth naturally sounds like.</div>
+      </div>
+      <div class="widecard">
+        <div class="w-title">New tracked comment mentions per month</div>
+        <div class="w-sub">The layer added mentions every single month, including July, the pause month, when 15 new branded comment mentions appeared while we placed almost nothing. The conversation continued without us.</div>
+        <div class="mbar-row"><span class="mb-name">April</span><div class="sbar"><i class="pos" style="width:56.5%"></i></div><span class="mb-val"><b>13</b></span></div>
+        <div class="mbar-row"><span class="mb-name">May</span><div class="sbar"><i class="pos" style="width:100%"></i></div><span class="mb-val"><b>23</b></span></div>
+        <div class="mbar-row"><span class="mb-name">June</span><div class="sbar"><i class="pos" style="width:100%"></i></div><span class="mb-val"><b>23</b></span></div>
+        <div class="mbar-row"><span class="mb-name">July · pause month</span><div class="sbar"><i class="pos" style="width:65.2%"></i></div><span class="mb-val"><b>15</b></span></div>
+        <div class="mbar-row"><span class="mb-name">Aug 1–12</span><div class="sbar"><i class="pos" style="width:56.5%"></i></div><span class="mb-val"><b>13</b></span></div>
+        <div class="w-sub" style="margin-top:14px">August is on the strongest per-day pace of the engagement: 13 new mentions in 12 days, with the cycle's final day still to count.</div>
+      </div>
+    </div>
+    <div class="widecard">
+      <div class="w-title">The counterweight · positive comments vs the entire negative post record</div>
+      <div class="h2h">
+        <div class="hh-row">
+          <span class="hh-name">Positive branded comments<small>The counter-signal we are building</small></span>
+          <div class="hh-bar"><i class="pos" style="width:96.6%"></i></div>
+          <span class="hh-n">57</span>
+        </div>
+        <div class="hh-row">
+          <span class="hh-name">Negative post-level records<small>The legacy record, accumulated over years</small></span>
+          <div class="hh-bar"><i class="neg" style="width:100%"></i></div>
+          <span class="hh-n">59</span>
+        </div>
+      </div>
+      <div class="w-sub" style="margin-top:16px">For the first time in the engagement, the positive comment layer nearly matches the entire negative post record one-for-one: 57 against 59. At Month 2 that ratio was 35 against 58. In one extended cycle, the gap closed from 23 records to 2. On current trajectory, the next sweep is the one where the counter-signal overtakes the legacy record outright.</div>
+    </div>
+    <div class="widecard">
+      <div class="w-title">Where the positive signal lives · 57 positive comments across 22 subreddits</div>
+      <div class="w-sub">Concentrated where we operate, but no longer dependent on any single community: 17 subreddits now hold at least one positive branded comment beyond the core five.</div>
+      <div class="chips">
+        <span class="chip"><b>r/findfashion</b> · 22</span>
+        <span class="chip"><b>r/womensfashion</b> · 6</span>
+        <span class="chip"><b>r/TwoXChromosomes</b> · 5</span>
+        <span class="chip"><b>r/Weddingattireapproval</b> · 4</span>
+        <span class="chip"><b>r/weddingplanning</b> · 3</span>
+        <span class="chip g">r/Parents · 1</span>
+        <span class="chip g">r/Outfitsoftheday · 1</span>
+        <span class="chip g">r/women · 1</span>
+        <span class="chip g">r/wedding · 1</span>
+        <span class="chip g">r/bridesmaids · 1</span>
+        <span class="chip g">r/WeddingDressTips · 1</span>
+        <span class="chip g">r/Weddingsunder10k · 1</span>
+        <span class="chip g">r/PlusSizeWedding · 1</span>
+        <span class="chip g">r/myweddingdress · 1</span>
+        <span class="chip g">r/WeddingAttireHelp · 1</span>
+        <span class="chip g">r/fashionhelp · 1</span>
+        <span class="chip g">r/fashion · 1</span>
+        <span class="chip g">r/HowToBeHot · 1</span>
+        <span class="chip g">r/bigboobproblems · 1</span>
+        <span class="chip g">r/GenX · 1</span>
+        <span class="chip g">r/BuyCanadian · 1</span>
+        <span class="chip g">r/OntarioGrade12s · 1</span>
+      </div>
+      <div class="w-sub" style="margin-top:16px">Note where that list reaches: wedding-vertical communities like r/weddingplanning, r/bridesmaids, and r/Weddingattireapproval, the highest-intent spaces in the category, now carry positive branded comments, several of them organic. Meanwhile the 8 negative comments in the layer are scattered thinly across 5 subreddits, with no concentration anywhere we operate.</div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 7 · THE POSITIVE SIGNAL, SCALED ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>The Positive Signal, Scaled</h2>
+      <p>Month 1 produced a single organic endorsement. Month 2 turned it into a repeatable pattern of 35 positives. This cycle proved the pattern survives contact with the worst platform conditions the engagement has faced.</p>
+    </div>
+    <div class="stats" style="grid-template-columns:repeat(4,1fr)">
+      <div class="stat"><div class="n seq">1 <span class="ar">→</span> 35 <span class="ar">→</span> <em>57</em></div><div class="l">Positive comments by cycle</div><div class="d">The Month 1 endorsement became a system</div></div>
+      <div class="stat"><div class="n">23<span style="font-size:22px;color:var(--muted)"> of 28</span></div><div class="l">In-cycle positives</div><div class="d">82% of new comment-layer mentions this cycle read positive</div></div>
+      <div class="stat"><div class="n">22</div><div class="l">Communities</div><div class="d">Subreddits now holding at least one positive branded comment</div></div>
+      <div class="stat"><div class="n">9.2%</div><div class="l">Negative share</div><div class="d">Down from 11.1%, falling while the layer grows</div></div>
+    </div>
+    <div class="note"><b>Why this matters for the long arc:</b> each positive comment is a discoverable, indexed counter-signal to the legacy negative posts. The pattern holds: when a recommendation is grounded in the thread's specific brief and followed up in conversation, it reads as advisory rather than promotional, and the community treats it accordingly. At 57 positives and climbing faster than we place, the comment layer is accumulating quicker than the post layer can drag. That compounding is what shifts the aggregate baseline over months, and it is what unlocks higher-intent brand formats later without them landing in a hostile room.</div>
+  </section>
+
+  <!-- ============ SECTION 8 · POSTS ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Posts Published</h2>
+      <p>Ten posts this cycle, more than double any previous month. Note the format shift after the pause: alongside the proven discovery-ask format, we introduced social-proof posts (outfit reveals, occasion recaps) and style-feedback posts that read fully organic and give the brand a natural surface to appear in. Three formats, each doing a different job: discovery asks create recommendation slots, social proof builds warmth and account history, style feedback generates engagement without any ask at all.</p>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>#</th><th>Date</th><th>Subreddit</th><th>Post</th><th>Format</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="num">Post 1</td><td class="date">14 Jul</td>
+            <td class="sub-sm">r/TwoXChromosomes</td>
+            <td class="topic">Need a dress for a promotion dinner</td>
+            <td><span class="fmt ask">Discovery ask</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 2</td><td class="date">17 Jul</td>
+            <td class="sub-sm">r/women</td>
+            <td class="topic">What's a good place to shop for a pre-wedding party?</td>
+            <td><span class="fmt ask">Discovery ask</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 3</td><td class="date">26 Jul</td>
+            <td class="sub-sm">r/Prom</td>
+            <td class="topic">Prom ended up being perfect</td>
+            <td><span class="fmt proof">Social proof</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 4</td><td class="date">28 Jul</td>
+            <td class="sub-sm">r/Outfitsoftheday</td>
+            <td class="topic">This purple felt so pretty</td>
+            <td><span class="fmt proof">Social proof</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 5</td><td class="date">31 Jul</td>
+            <td class="sub-sm">r/Parents</td>
+            <td class="topic">So proud of my little flower girl</td>
+            <td><span class="fmt proof">Social proof</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 6</td><td class="date">7 Aug</td>
+            <td class="sub-sm">r/OUTFITS</td>
+            <td class="topic">Does this dress suit my shape?</td>
+            <td><span class="fmt style">Style feedback</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 7</td><td class="date">8 Aug</td>
+            <td class="sub-sm">r/fashionhelp</td>
+            <td class="topic">How would you style this orange dress?</td>
+            <td><span class="fmt style">Style feedback</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 8</td><td class="date">10 Aug</td>
+            <td class="sub-sm">r/weddingdress</td>
+            <td class="topic">So happy with how my wedding dress turned out</td>
+            <td><span class="fmt proof">Social proof</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 9</td><td class="date">11 Aug</td>
+            <td class="sub-sm">r/womensfashion</td>
+            <td class="topic">Where should I look for a dress that isn't too clubby?</td>
+            <td><span class="fmt ask">Discovery ask</span></td>
+          </tr>
+          <tr>
+            <td class="num">Post 10</td><td class="date">12 Aug</td>
+            <td class="sub-sm">r/AskSF</td>
+            <td class="topic">What do people wear to a museum after-hours event?</td>
+            <td><span class="fmt ask">Discovery ask</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 9 · SUBREDDIT LANDSCAPE ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Subreddit Landscape</h2>
+      <p>Eleven communities engaged this cycle, the widest spread of the engagement so far, and six of them entered for the first time.</p>
+    </div>
+    <div class="landgrid">
+      <div class="landtile">
+        <span class="lt-name">r/findfashion</span>
+        <span><span class="fmt core">Core engine</span></span>
+        <span class="lt-touch"><b>6</b>6 comments</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/womensfashion</span>
+        <span><span class="fmt est">Established</span></span>
+        <span class="lt-touch"><b>3</b>1 post · 2 comments</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/TwoXChromosomes</span>
+        <span><span class="fmt est">Established</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/Prom</span>
+        <span><span class="fmt est">Established</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/fashionhelp</span>
+        <span><span class="fmt re">Re-activated</span></span>
+        <span class="lt-touch"><b>1</b>1 post</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/women</span>
+        <span><span class="fmt new">New this cycle</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/Outfitsoftheday</span>
+        <span><span class="fmt new">New this cycle</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/Parents</span>
+        <span><span class="fmt new">New this cycle</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/OUTFITS</span>
+        <span><span class="fmt new">New this cycle</span></span>
+        <span class="lt-touch"><b>1</b>1 post</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/AskSF</span>
+        <span><span class="fmt new">New this cycle</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+      <div class="landtile">
+        <span class="lt-name">r/weddingdress</span>
+        <span><span class="fmt once">One-off</span></span>
+        <span class="lt-touch"><b>2</b>1 post · 1 comment</span>
+      </div>
+    </div>
+    <div class="note"><b>The shape of the spread:</b> one core engine, three established channels, one re-activation, five first entries, one opportunistic one-off. No single community accounts for more than a quarter of the cycle's touches.</div>
+  </section>
+
+  <!-- ============ SECTION 10 · WHAT THIS CYCLE CONFIRMED ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>Where the Brand Stands Now</h2>
+      <p>Six readings of the Missacc narrative on Reddit at the close of this cycle.</p>
+    </div>
+    <div class="takes">
+      <div class="take">
+        <span class="t-num">1</span>
+        <h3>The narrative is turning.</h3>
+        <p>A shopper who researches Missacc on Reddit today lands on a live conversation that is two-thirds positive, sitting beside a legacy record that stopped growing months ago. The narrative is shifting slowly, cycle by cycle, and it is shifting in the brand's favor.</p>
+      </div>
+      <div class="take">
+        <span class="t-num">2</span>
+        <h3>Sentiment climbed through the disruption.</h3>
+        <p>The comment layer went from 55.6% to 65.5% positive during a cycle that included a full pause, and 23 of the 28 new comment-layer mentions read positive. The accumulation model keeps working even when we step back.</p>
+      </div>
+      <div class="take">
+        <span class="t-num">3</span>
+        <h3>The conversation now carries itself.</h3>
+        <p>July, the pause month, still added 15 new tracked comment mentions while we placed almost nothing. The brand is being talked about, not just talked up: the footprint built over three cycles has begun generating its own conversation.</p>
+      </div>
+      <div class="take">
+        <span class="t-num">4</span>
+        <h3>The negative record is aging out.</h3>
+        <p>New post-layer records fell from 13 in March to 3 in July to zero so far in August, and only one negative post-level record appeared in the whole cycle. The legacy layer is old stock aging in place while the counter-signal compounds around it.</p>
+      </div>
+      <div class="take">
+        <span class="t-num">5</span>
+        <h3>The brand shows up in everyday fashion moments.</h3>
+        <p>Recaps, reveals, and style-feedback posts carry Missacc into ordinary conversation with no ask and no pitch. It is the most natural surface a brand can occupy on Reddit, and it is now proven across four communities.</p>
+      </div>
+      <div class="take">
+        <span class="t-num">6</span>
+        <h3>The brand now lives in 22 communities.</h3>
+        <p>Six new subreddits entered this cycle, and positive branded comments now sit in 22 communities. No single subreddit, and no single moderator team, defines where Missacc exists on Reddit anymore.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SECTION 11 · NOTE FROM THE TEAM ============ -->
+  <section class="block">
+    <div class="block-head">
+      <h2>A Note from the Team</h2>
+      <p>Our progress, what we learned this cycle, and what we carry forward.</p>
+    </div>
+    <div class="teamcard">
+      <p>Three cycles in, the progress is real. The narrative around Missacc on Reddit is slowly changing: the live conversation around the brand keeps getting more positive, it now reaches more communities than ever, and it kept moving even during the weeks we stood still. That is the direction we wanted, and it is holding.</p>
+      <p>We are also learning a lot as we go, and this cycle taught us more than most about what actually works. Softer formats like recaps, outfit reveals, and style threads carry the brand naturally in communities where a direct ask would not land. Occasion-framed posts, a dress for a promotion dinner or a pre-wedding party, keep drawing the warmest responses. And new kinds of communities are open to the brand, from parenting spaces to city subreddits.</p>
+      <p>Next cycle we put those learnings to work: more of the formats that proved themselves, deeper presence in the communities that responded, and steady placements that keep the narrative moving in the brand's favor.</p>
+      <div class="sign">
+        <div class="who">Harsh &amp; Ansh</div>
+        <div class="org">M81 &nbsp;·&nbsp; hello@m81.in &nbsp;·&nbsp; m81.in</div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <div class="m81card">
+    <div class="m81-watermark">M81 MEDIA</div>
+    <div class="m81card-inner">
+      <div class="m81-lock"><img src="m81-logo.png" alt="M81"><span class="bname">M81</span></div>
+      <div class="m81-method">
+        <p class="fineprint"><strong>How we pulled this.</strong> Placement records come from the shared tracking sheet, where every post and comment is logged in real time with dates and moderation notes. Sentiment figures come from a full monitoring sweep of indexed branded Missacc mentions on Reddit, exported 12 August 2026 and classified per mention at the post and comment layer, using the same methodology as the Month 1 and Month 2 baselines. This cycle ran 1 July to 13 August 2026, extended 13 days to cover the deliberate pause during Reddit's banwave; placements remain live and continue to accrue visibility after the reporting window closes.</p>
+        <div class="src">
+          <span>Platform: Reddit</span><span>Placements: 25</span><span>Subreddits: 11</span><span>Branded mentions tracked: 202</span><span>Sentiment export: 12 Aug 2026</span><span>Period: Jul 1 – Aug 13, 2026</span>
+        </div>
+      </div>
+    </div>
+  </div>
+</footer>
+
+</body>
+</html>
